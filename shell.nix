@@ -6,10 +6,7 @@
   ...
 }: mkShell {
   packages = [
-    (python3.withPackages (pp: [
-      (pp.callPackage ./python-libpcap.nix {})
-      pp.pkg-about
-    ]))
+    (python3.withPackages (pp: [ ]))
     libpcap
   ];
 }
