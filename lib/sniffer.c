@@ -13,12 +13,16 @@ typedef struct SnifferState {
   pcap_if_t *devices;
 } SnifferState;
 
-void* init_sniffer(const char *ifaceName) {
+int sniffer_init() {
   if (pcap_init(PCAP_CHAR_ENC_LOCAL, errbuf)) {
     fprintf(stderr, "Failed to init libpcap: %s\n", errbuf);
-    return NULL;
+    return 0;
   }
+  
+  return 1;
+}
 
+void* sniffer_start(const char *ifaceName) {
   pcap_if_t *device = NULL;
   if (pcap_findalldevs(&device, errbuf)) {
     fprintf(stderr, "Failed to get pcap devices: %s\n", errbuf);
@@ -27,12 +31,16 @@ void* init_sniffer(const char *ifaceName) {
 
   pcap_if_t *devices = device;
   while (device) {
-    if (0 == strcmp(device->name, ifaceName)) {
+    if (!strcmp(device->name, ifaceName)) {
       break;
     }
 
-    puts(device->name);
     device = device->next;
+  }
+
+  if (!device) {
+    fprintf(stderr, "Failed to find device %s\n", ifaceName);
+    return NULL;
   }
 
   SnifferState *state = malloc(sizeof(SnifferState));
@@ -54,20 +62,20 @@ void* init_sniffer(const char *ifaceName) {
   return state;
 }
 
-int readPacket(void *state, const unsigned char* data, size_t *length, size_t *timeMillis) {
+int sniffer_read(void *state, const unsigned char** data, size_t *length) {
   SnifferState *s = state;
 
   struct pcap_pkthdr *header = NULL;
-  if (pcap_next_ex(s->pcap, &header, &data)) {
+  if (pcap_next_ex(s->pcap, &header, data) != 1) {
+    pcap_perror(s->pcap, "Failed to read packet");
     return 0;
   }
 
   *length = header->caplen;
-  *timeMillis = (header->ts.tv_sec * 1000) + (header->ts.tv_usec / 1000);
   return 1;
 }
 
-void close_sniffer(void *state) {
+void sniffer_close(void *state) {
   SnifferState *s = state;
 
   pcap_close(s->pcap);
