@@ -2,9 +2,9 @@ import ipaddress
 import re
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from config_types import ConfigError, JSON
+from config_types import ConfigError, JSON, has_no_errors
 from packet_parser import Packet
-from typing import Literal, cast, override
+from typing import Literal, override
 
 class RuleBase(ABC):
     name: str
@@ -181,12 +181,15 @@ def _populate_children(json: JSON, trace: str) -> tuple[Literal[True], list[Rule
         return False, [ConfigError("'children' must be a list", f"{trace}.children")]
 
     children = [RuleBase.parse(c, f"{trace}.children[{i}]") for i, c in enumerate(children)]
-    if any(isinstance(x, list) for x in children):
-        errors = [x for x in children if isinstance(x, list)]
-        return False, [e for lst in errors for e in lst]
 
-    # TODO: replace with config_types.has_no_error when #17 is merged
-    return True, cast(list[RuleBase], children)
+    errors = [e for errors in children if isinstance(errors, list) for e in errors]
+    if len(errors) > 0:
+        return False, errors
+
+    # Help type checker narrow list element type
+    assert has_no_errors(children)
+
+    return True, children
 
 class AndRule(RuleBase):
     children: list[RuleBase]
