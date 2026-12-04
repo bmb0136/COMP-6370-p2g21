@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from config_types import ConfigError, JSON
 from packet_parser import Packet
-from typing import Literal, override
+from typing import Literal, cast, override
 
 class RuleBase(ABC):
     name: str
@@ -170,45 +170,51 @@ class RegexRule(RuleBase):
     def _matches(self, packet: Packet) -> bool:
         raise NotImplemented
 
+def _populate_children(json: JSON, trace: str) -> tuple[Literal[True], list[RuleBase]] | tuple[Literal[False], list[ConfigError]]:
+    if not isinstance(json, Mapping):
+        return False, [ConfigError("Expected object", trace)]
+
+    if "children" not in json:
+        return False, [ConfigError("Missing 'children' field", trace)]
+    children = json["children"]
+    if not isinstance(children, list):
+        return False, [ConfigError("'children' must be a list", f"{trace}.children")]
+
+    children = [RuleBase.parse(c, f"{trace}.children[{i}]") for i, c in enumerate(children)]
+    if any(isinstance(x, list) for x in children):
+        errors = [x for x in children if isinstance(x, list)]
+        return False, [e for lst in errors for e in lst]
+
+    # TODO: replace with config_types.has_no_error when #17 is merged
+    return True, cast(list[RuleBase], children)
+
 class AndRule(RuleBase):
     children: list[RuleBase]
 
     @override
     def populate(self, json: JSON, trace: str) -> list[ConfigError] | None:
-        if not isinstance(json, Mapping):
-            return [ConfigError("Expected object", trace)]
-
-        if "children" not in json:
-            return [ConfigError("Missing 'children' field", trace)]
-        children = json["children"]
-        if not isinstance(children, list):
-            return [ConfigError("'children' must be a list", f"{trace}.children")]
-
-        children = [RuleBase.parse(c, f"{trace}.children[{i}]") for i, c in enumerate(children)]
-        if any(isinstance(x, list) for x in children):
-            errors = [x for x in children if isinstance(x, list)]
-            return [e for lst in errors for e in lst]
+        # Cannot unpack tuple (type checker won't narrow correct list type)
+        t = _populate_children(json, trace)
+        if t[0] is True:
+            self.children = t[1]
+        else:
+            return t[1]
 
     @override
     def _matches(self, packet: Packet) -> bool:
         raise NotImplemented
 
 class OrRule(RuleBase):
+    children: list[RuleBase]
+
     @override
     def populate(self, json: JSON, trace: str) -> list[ConfigError] | None:
-        if not isinstance(json, Mapping):
-            return [ConfigError("Expected object", trace)]
-
-        if "children" not in json:
-            return [ConfigError("Missing 'children' field", trace)]
-        children = json["children"]
-        if not isinstance(children, list):
-            return [ConfigError("'children' must be a list", f"{trace}.children")]
-
-        children = [RuleBase.parse(c, f"{trace}.children[{i}]") for i, c in enumerate(children)]
-        if any(isinstance(x, list) for x in children):
-            errors = [x for x in children if isinstance(x, list)]
-            return [e for lst in errors for e in lst]
+        # Cannot unpack tuple (type checker won't narrow correct list type)
+        t = _populate_children(json, trace)
+        if t[0] is True:
+            self.children = t[1]
+        else:
+            return t[1]
 
     @override
     def _matches(self, packet: Packet) -> bool:
