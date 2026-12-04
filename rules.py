@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 import ipaddress
+import re
 from typing import Literal, override
 
 type JSON = Mapping[str, JSON] | list[JSON] | str | int | float | bool | None
@@ -140,9 +141,24 @@ class IPRule(RuleBase):
         self.dest = dest
 
 class RegexRule(RuleBase):
+    pattern: re.Pattern[bytes]
+
     @override
     def populate(self, json: JSON, trace: str) -> RuleError | None:
-        pass
+        if not isinstance(json, Mapping):
+            return RuleError("Expected object", trace)
+
+        if "pattern" not in json:
+            return RuleError("Missing 'pattern' field", trace)
+        pattern = json["pattern"]
+        if not isinstance(pattern, str):
+            return RuleError("'pattern' must be a string", f"{trace}.pattern")
+
+        try:
+            # use bytes pattern
+            self.pattern = re.compile(pattern.encode())
+        except:
+            return RuleError("Invalid pattern", f"{trace}.pattern")
 
 class AndRule(RuleBase):
     @override
