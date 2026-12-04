@@ -5,6 +5,8 @@ import ipaddress
 import re
 from typing import Literal, override
 
+from packet_parser import Packet
+
 type JSON = Mapping[str, JSON] | list[JSON] | str | int | float | bool | None
 
 @dataclass(frozen=True)
@@ -69,7 +71,10 @@ class RuleBase(ABC):
 
     @abstractmethod
     def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
-        pass
+        assert False, "TODO"
+
+    def matches(self, packet: Packet) -> bool:  # pyright: ignore[reportUnusedParameter]
+        assert False, "TODO"
 
 type CIDR = tuple[Literal[4] | Literal[6], bytes, int]
 
