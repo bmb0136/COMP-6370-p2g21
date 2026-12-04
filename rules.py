@@ -1,13 +1,11 @@
+import ipaddress
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
-import ipaddress
-import re
-from typing import Literal, override
-
+from json_type import JSON
 from packet_parser import Packet
-
-type JSON = Mapping[str, JSON] | list[JSON] | str | int | float | bool | None
+from typing import Literal, override
 
 @dataclass(frozen=True)
 class RuleError:
@@ -71,14 +69,14 @@ class RuleBase(ABC):
 
     @abstractmethod
     def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
-        assert False, "TODO"
+        raise NotImplemented
 
     def matches(self, packet: Packet) -> bool:
         return self._matches(packet) ^ self.invert
 
     @abstractmethod
     def _matches(self, packet: Packet) -> bool:
-        assert False, "TODO"
+        raise NotImplemented
 
 type CIDR = tuple[Literal[4] | Literal[6], bytes, int]
 
@@ -150,6 +148,10 @@ class IPRule(RuleBase):
         self.source = source
         self.dest = dest
 
+    @override
+    def _matches(self, packet: Packet) -> bool:
+        raise NotImplemented
+
 class RegexRule(RuleBase):
     pattern: re.Pattern[bytes]
 
@@ -170,6 +172,10 @@ class RegexRule(RuleBase):
         except:
             return [RuleError("Invalid pattern", f"{trace}.pattern")]
 
+    @override
+    def _matches(self, packet: Packet) -> bool:
+        raise NotImplemented
+
 class AndRule(RuleBase):
     children: list[RuleBase]
 
@@ -189,6 +195,10 @@ class AndRule(RuleBase):
             errors = [x for x in children if isinstance(x, list)]
             return [e for lst in errors for e in lst]
 
+    @override
+    def _matches(self, packet: Packet) -> bool:
+        raise NotImplemented
+
 class OrRule(RuleBase):
     @override
     def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
@@ -205,3 +215,7 @@ class OrRule(RuleBase):
         if any(isinstance(x, list) for x in children):
             errors = [x for x in children if isinstance(x, list)]
             return [e for lst in errors for e in lst]
+
+    @override
+    def _matches(self, packet: Packet) -> bool:
+        raise NotImplemented
