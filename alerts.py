@@ -1,16 +1,10 @@
 import datetime
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass
 from typing import override
-from json_type import JSON
 from packet_parser import Packet
 from rules import RuleBase
-
-@dataclass(frozen=True)
-class AlertError:
-    message: str
-    trace: str
+from config_types import JSON, ConfigError
 
 class AlertBase(ABC):
     enabled: bool
@@ -19,20 +13,20 @@ class AlertBase(ABC):
         self.enabled = enabled
 
     @classmethod
-    def parse(cls, json: JSON, trace: str="root") -> list[AlertError] | AlertBase:
+    def parse(cls, json: JSON, trace: str="root") -> list[ConfigError] | AlertBase:
         if not isinstance(json, Mapping):
-            return [AlertError("Expected object", trace)]
+            return [ConfigError("Expected object", trace)]
 
         if not "kind" in json:
-            return [AlertError("Missing 'kind' field", trace)]
+            return [ConfigError("Missing 'kind' field", trace)]
 
         kind = json["kind"]
         if not isinstance(kind, str):
-            return [AlertError("'kind' must be a string", f"{trace}.kind")]
+            return [ConfigError("'kind' must be a string", f"{trace}.kind")]
 
         enabled = json.get("enabled", True)
         if not isinstance(enabled, bool):
-            return [AlertError("'enabled' must be a boolean", f"{trace}.enabled")]
+            return [ConfigError("'enabled' must be a boolean", f"{trace}.enabled")]
 
         factory: type[AlertBase]
         match kind:
@@ -41,7 +35,7 @@ class AlertBase(ABC):
             case "file":
                 factory = FileAlert
             case _:
-                return [AlertError(f"Unknown alert kind '{kind}'", f"{trace}.kind")]
+                return [ConfigError(f"Unknown alert kind '{kind}'", f"{trace}.kind")]
 
         a = factory(enabled)
         if (errs := a.populate(json, trace)) is not None:
@@ -49,7 +43,7 @@ class AlertBase(ABC):
         return a
     
     @abstractmethod
-    def populate(self, json: JSON, trace: str) -> list[AlertError] | None:
+    def populate(self, json: JSON, trace: str) -> list[ConfigError] | None:
         raise NotImplemented
 
     def log(self, packet: Packet, rule: RuleBase) -> None:
@@ -62,7 +56,7 @@ class AlertBase(ABC):
 
 class StdoutAlert(AlertBase):
     @override
-    def populate(self, json: JSON, trace: str) -> list[AlertError] | None:
+    def populate(self, json: JSON, trace: str) -> list[ConfigError] | None:
         return None
 
     @override
@@ -73,7 +67,7 @@ class FileAlert(AlertBase):
     path: str
 
     @override
-    def populate(self, json: JSON, trace: str) -> list[AlertError] | None:
+    def populate(self, json: JSON, trace: str) -> list[ConfigError] | None:
         raise NotImplemented
 
     @override
