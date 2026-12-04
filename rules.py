@@ -73,7 +73,11 @@ class RuleBase(ABC):
     def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
         assert False, "TODO"
 
-    def matches(self, packet: Packet) -> bool:  # pyright: ignore[reportUnusedParameter]
+    def matches(self, packet: Packet) -> bool:
+        return self._matches(packet) ^ self.invert
+
+    @abstractmethod
+    def _matches(self, packet: Packet) -> bool:
         assert False, "TODO"
 
 type CIDR = tuple[Literal[4] | Literal[6], bytes, int]
