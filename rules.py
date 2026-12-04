@@ -23,29 +23,30 @@ class RuleBase(ABC):
         self.invert = invert
 
     @classmethod
-    def parse(cls, json: JSON, trace: str="root") -> RuleBase | RuleError:
+    def parse(cls, json: JSON, trace: str="root") -> RuleBase | list[RuleError]:
         if not isinstance(json, Mapping):
-            return RuleError("Expected object", trace)
+            return [RuleError("Expected object", trace)]
 
         if not "kind" in json:
-            return RuleError("Missing 'kind' field", trace)
+            return [RuleError("Missing 'kind' field", trace)]
+
         kind = json["kind"]
         if not isinstance(kind, str):
-            return RuleError("'kind' must be a string", f"{trace}.kind")
+            return [RuleError("'kind' must be a string", f"{trace}.kind")]
 
         if not "name" in json:
-            return RuleError("Missing 'name' field", trace)
+            return [RuleError("Missing 'name' field", trace)]
         name = json["name"]
         if not isinstance(name, str):
-            return RuleError("'name' must be a string", f"{trace}.name")
+            return [RuleError("'name' must be a string", f"{trace}.name")]
 
         enabled = json.get("enabled", True)
         if not isinstance(enabled, bool):
-            return RuleError("'enabled' must be a boolean", f"{trace}.enabled")
+            return [RuleError("'enabled' must be a boolean", f"{trace}.enabled")]
 
         invert = json.get("invert", True)
         if not isinstance(invert, bool):
-            return RuleError("'invert' must be a boolean", f"{trace}.invert")
+            return [RuleError("'invert' must be a boolean", f"{trace}.invert")]
 
         factory: type[RuleBase]
         match kind:
@@ -58,7 +59,7 @@ class RuleBase(ABC):
             case "or":
                 factory = OrRule
             case _:
-                return RuleError(f"Unknown rule kind '{kind}'", f"{trace}.kind")
+                return [RuleError(f"Unknown rule kind '{kind}'", f"{trace}.kind")]
 
         rule = factory(name, enabled, invert)
         if (err := rule.populate(json, trace)):
@@ -67,7 +68,7 @@ class RuleBase(ABC):
         return rule
 
     @abstractmethod
-    def populate(self, json: JSON, trace: str) -> RuleError | None:
+    def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
         pass
 
 type CIDR = tuple[Literal[4] | Literal[6], bytes, int]
@@ -107,9 +108,9 @@ class IPRule(RuleBase):
     dest: CIDR | None
 
     @override
-    def populate(self, json: JSON, trace: str) -> RuleError | None:
+    def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
         if not isinstance(json, Mapping):
-            return RuleError("Expected object", trace)
+            return [RuleError("Expected object", trace)]
 
         source = None
         dest = None
@@ -117,25 +118,25 @@ class IPRule(RuleBase):
         if "source" in json:
             source = json["source"]
             if not isinstance(source, str):
-                return RuleError(f"'source' must be a string", f"{trace}.source")
+                return [RuleError(f"'source' must be a string", f"{trace}.source")]
 
         if "dest" in json:
             dest = json["dest"]
             if not isinstance(dest, str):
-                return RuleError(f"'dest' must be a string", f"{trace}.dest")
+                return [RuleError(f"'dest' must be a string", f"{trace}.dest")]
 
         if source is None and dest is None:
-            return RuleError(f"Must specify either 'source', 'dest', or both", trace)
+            return [RuleError(f"Must specify either 'source', 'dest', or both", trace)]
 
         if source is not None:
             source = _parse_cidr(source, f"{trace}.source")
             if isinstance(source, RuleError):
-                return source
+                return [source]
 
         if dest is not None:
             dest = _parse_cidr(dest, f"{trace}.dest")
             if isinstance(dest, RuleError):
-                return dest
+                return [dest]
 
         self.source = source
         self.dest = dest
@@ -144,28 +145,54 @@ class RegexRule(RuleBase):
     pattern: re.Pattern[bytes]
 
     @override
-    def populate(self, json: JSON, trace: str) -> RuleError | None:
+    def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
         if not isinstance(json, Mapping):
-            return RuleError("Expected object", trace)
+            return [RuleError("Expected object", trace)]
 
         if "pattern" not in json:
-            return RuleError("Missing 'pattern' field", trace)
+            return [RuleError("Missing 'pattern' field", trace)]
         pattern = json["pattern"]
         if not isinstance(pattern, str):
-            return RuleError("'pattern' must be a string", f"{trace}.pattern")
+            return [RuleError("'pattern' must be a string", f"{trace}.pattern")]
 
         try:
             # use bytes pattern
             self.pattern = re.compile(pattern.encode())
         except:
-            return RuleError("Invalid pattern", f"{trace}.pattern")
+            return [RuleError("Invalid pattern", f"{trace}.pattern")]
 
 class AndRule(RuleBase):
+    children: list[RuleBase]
+
     @override
-    def populate(self, json: JSON, trace: str) -> RuleError | None:
-        pass
+    def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
+        if not isinstance(json, Mapping):
+            return [RuleError("Expected object", trace)]
+
+        if "children" not in json:
+            return [RuleError("Missing 'children' field", trace)]
+        children = json["children"]
+        if not isinstance(children, list):
+            return [RuleError("'children' must be a list", f"{trace}.children")]
+
+        children = [RuleBase.parse(c, f"{trace}.children[{i}]") for i, c in enumerate(children)]
+        if any(isinstance(x, list) for x in children):
+            errors = [x for x in children if isinstance(x, list)]
+            return [e for lst in errors for e in lst]
 
 class OrRule(RuleBase):
     @override
-    def populate(self, json: JSON, trace: str) -> RuleError | None:
-        pass
+    def populate(self, json: JSON, trace: str) -> list[RuleError] | None:
+        if not isinstance(json, Mapping):
+            return [RuleError("Expected object", trace)]
+
+        if "children" not in json:
+            return [RuleError("Missing 'children' field", trace)]
+        children = json["children"]
+        if not isinstance(children, list):
+            return [RuleError("'children' must be a list", f"{trace}.children")]
+
+        children = [RuleBase.parse(c, f"{trace}.children[{i}]") for i, c in enumerate(children)]
+        if any(isinstance(x, list) for x in children):
+            errors = [x for x in children if isinstance(x, list)]
+            return [e for lst in errors for e in lst]
