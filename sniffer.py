@@ -1,8 +1,9 @@
+import os
 import ctypes as ct
 from types import TracebackType
 from typing import cast
 
-_lib = ct.CDLL("./lib/sniffer.so")
+_lib = ct.CDLL(os.getenv("IDS_SNIFFER_LIB_PATH") or "./lib/sniffer.so")
 
 _lib.sniffer_init.argtypes = []
 _lib.sniffer_init.restype = ct.c_int
