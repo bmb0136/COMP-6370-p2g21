@@ -72,7 +72,7 @@ class RuleBase(ABC):
         raise NotImplemented
 
     def matches(self, packet: Packet) -> bool:
-        return self._matches(packet) ^ self.invert
+        return self.enabled and (self._matches(packet) ^ self.invert)
 
     @abstractmethod
     def _matches(self, packet: Packet) -> bool:
