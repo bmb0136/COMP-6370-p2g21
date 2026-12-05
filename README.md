@@ -66,6 +66,7 @@ Implemented features:
 - [x] Sniffs packets from an interface
 - [x] IP Rule (match source/destination against CIDR range)
 - [x] Regex Rule (match payload against a regex)
+- [x] Port rule (match source/destination TCP/UDP ports)
 - [x] And/Or Rules for conditional logic
 - [x] Added the ability to invert rules (makes all possible binary logic expressions representable)
 - [x] Added console (stdout) alerts
