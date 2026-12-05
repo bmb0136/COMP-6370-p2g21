@@ -3,8 +3,8 @@ import re
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from config_types import ConfigError, JSON, has_no_errors
-from packet_parser import IP, Packet
-from typing import Literal, override
+from packet_parser import IP, Packet, TransportProtocol
+from typing import Literal, TypeGuard, override
 
 class RuleBase(ABC):
     name: str
@@ -48,6 +48,8 @@ class RuleBase(ABC):
                 factory = IPRule
             case "regex":
                 factory = RegexRule
+            case "port":
+                factory = PortRule
             case "and":
                 factory = AndRule
             case "or":
@@ -199,6 +201,66 @@ class RegexRule(RuleBase):
     @override
     def _matches(self, packet: Packet) -> bool:
         raise NotImplemented
+
+def _is_all_ints[T](xs: list[T]) -> TypeGuard[list[int]]:
+    return all(isinstance(x, int) for x in xs)
+
+class PortRule(RuleBase):
+    mode: Literal["source", "dest"]
+    protocol: TransportProtocol
+    ports: list[int]
+
+    @override
+    def populate(self, json: JSON, trace: str) -> list[ConfigError] | None:
+        if not isinstance(json, Mapping):
+            return [ConfigError("Expected object", trace)]
+
+        if "mode" not in json:
+            return [ConfigError("Missing 'mode' field", trace)]
+        mode = json["mode"]
+        if not isinstance(mode, str):
+            return [ConfigError("'mode' should be a string", f"{trace}.mode")]
+        if mode != "source" and mode != "dest":
+            return [ConfigError("'mode' should be either 'source' or 'dest'", f"{trace}.mode")]
+        self.mode = mode
+        
+        has_tcp = "tcp" in json
+        has_udp = "udp" in json
+        match (has_tcp, has_udp):
+            case (True, True):
+                return [ConfigError("Only either 'tcp' or 'udp' may be specified, not both", trace)]
+            case (True, False):
+                key = "tcp"
+            case (False, True):
+                key = "udp"
+            case (False, False):
+                return [ConfigError("Missing either 'tcp' or 'udp'", trace)]
+
+        ports = json[key]
+        if not isinstance(ports, list):
+            return [ConfigError(f"'{key}' must be a list", f"{trace}.{key}")]
+
+        errors = [
+            ConfigError(f"Port mut be an integer from 1-65535", f"{trace}.{key}[{i}]")
+            for i, p in enumerate(ports)
+            if not (isinstance(p, int) and (1 <= p <= 65535))
+        ]
+        if len(errors) > 0:
+            return errors
+
+        # Help type checker narrow list type
+        assert _is_all_ints(ports)
+
+        self.ports = ports
+
+    @override
+    def _matches(self, packet: Packet) -> bool:
+        if self.mode == "source":
+            port = packet.source_port
+        else:
+            port = packet.dest_port
+
+        return packet.transport == self.protocol and port in self.ports
 
 def _populate_children(json: JSON, trace: str) -> tuple[Literal[True], list[RuleBase]] | tuple[Literal[False], list[ConfigError]]:
     if not isinstance(json, Mapping):

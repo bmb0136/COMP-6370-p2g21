@@ -38,6 +38,20 @@ It has the following fields:
 }
 ```
 
+## Port
+
+The port rule matches the packet's ports.
+
+It has the following fields:
+```json
+{
+    "mode": "source|dest", // Whether to match the source or destination ports
+    // Exactly ONE of the following must be specified
+    "tcp": [1234],         // Match packets with these TCP port(s)
+    "udp": [1234]          // Match packets with these UDP port(s)
+}
+```
+
 ## And
 
 The and rule matches a packet if all of its child rules match the packet.
