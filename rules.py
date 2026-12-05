@@ -38,7 +38,7 @@ class RuleBase(ABC):
         if not isinstance(enabled, bool):
             return [ConfigError("'enabled' must be a boolean", f"{trace}.enabled")]
 
-        invert = json.get("invert", True)
+        invert = json.get("invert", False)
         if not isinstance(invert, bool):
             return [ConfigError("'invert' must be a boolean", f"{trace}.invert")]
 
