@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Werror -ggdb
+CFLAGS = -Wall -Werror -ggdb -fPIC
 
 SRC = sniffer.c
 TARGET = sniffer.so
