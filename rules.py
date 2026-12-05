@@ -231,10 +231,14 @@ class PortRule(RuleBase):
                 return [ConfigError("Only either 'tcp' or 'udp' may be specified, not both", trace)]
             case (True, False):
                 key = "tcp"
+                self.protocol = "TCP"
             case (False, True):
                 key = "udp"
+                self.protocol = "UDP"
             case (False, False):
                 return [ConfigError("Missing either 'tcp' or 'udp'", trace)]
+
+
 
         ports = json[key]
         if not isinstance(ports, list):
