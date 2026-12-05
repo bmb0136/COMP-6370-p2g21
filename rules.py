@@ -198,7 +198,7 @@ class RegexRule(RuleBase):
 
     @override
     def _matches(self, packet: Packet) -> bool:
-        raise NotImplemented
+        return bool(re.search(self.pattern, packet.data))
 
 def _populate_children(json: JSON, trace: str) -> tuple[Literal[True], list[RuleBase]] | tuple[Literal[False], list[ConfigError]]:
     if not isinstance(json, Mapping):
