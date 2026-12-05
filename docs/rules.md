@@ -1,9 +1,5 @@
 # IDS Rule Schema
 
-## Rules
-
-### Common
-
 Every rule shares the following common fields:
 
 ```json
@@ -15,7 +11,7 @@ Every rule shares the following common fields:
 }
 ```
 
-### IP
+## IP
 
 The IP rule matches packets based on the source and destination IP address using CIDR notation.
 
@@ -30,7 +26,7 @@ It has the following fields:
 }
 ```
 
-### Regex
+## Regex
 
 The regex rule matches the packet's payload against a regular expression.
 
@@ -42,7 +38,7 @@ It has the following fields:
 }
 ```
 
-### And
+## And
 
 The and rule matches a packet if all of its child rules match the packet.
 
@@ -54,7 +50,7 @@ It has the following fields:
 }
 ```
 
-### Or
+## Or
 
 The or rule matches a packet if any of its child rules match the packet.
 

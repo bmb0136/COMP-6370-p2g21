@@ -1,8 +1,6 @@
 # IDS Alert Schema
 
-## Alerts
-
-### Common
+## Common
 
 All alerts share the following fields:
 
@@ -13,13 +11,13 @@ All alerts share the following fields:
 }
 ```
 
-### Stdout
+## Stdout
 
 Alert packet matches via stdout.
 
 It has no fields.
 
-### File
+## File
 
 Alert packet matches via a log file.
 
