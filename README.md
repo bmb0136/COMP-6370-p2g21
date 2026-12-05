@@ -1,7 +1,11 @@
 # Intrusion Detection System
 
-> https://github.com/bmb0136/COMP-6370-p2g21
-> Authors: Brandon Buckley,  Jarod Jernigan, Izayah Tubigon
+Repo: https://github.com/bmb0136/COMP-6370-p2g21
+
+Authors:
+- Brandon Buckley
+- Jarod Jernigan
+- Izayah Tubigon
 
 A basic IDS implemented in Python.
 
