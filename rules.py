@@ -205,7 +205,7 @@ class AndRule(RuleBase):
 
     @override
     def _matches(self, packet: Packet) -> bool:
-        raise NotImplemented
+        return all(r.matches(packet) for r in self.children)
 
 class OrRule(RuleBase):
     children: list[RuleBase]
@@ -221,4 +221,4 @@ class OrRule(RuleBase):
 
     @override
     def _matches(self, packet: Packet) -> bool:
-        raise NotImplemented
+        return any(r.matches(packet) for r in self.children)
