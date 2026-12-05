@@ -3,7 +3,7 @@ import re
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from config_types import ConfigError, JSON, has_no_errors
-from packet_parser import Packet
+from packet_parser import IP, Packet
 from typing import Literal, override
 
 class RuleBase(ABC):
@@ -102,7 +102,25 @@ def _parse_cidr(s: str, trace: str) -> CIDR | ConfigError:
 
     return (6, address.packed, prefix)
     
-    
+def _match_cidr(ip: IP, cidr: CIDR) -> bool:
+    if ip[0] != cidr[0]:
+        return False
+
+    if ip[0] == 4:
+        packed = bytes(ip[1])
+    else:
+        packed = ipaddress.ip_address(ip[1]).packed
+
+    bits_left = cidr[2]
+    i = 0
+    while bits_left > 0:
+        mask = (0xFF << (8 - min(bits_left, 8))) & 0xFF
+        if (mask & packed[i]) != (mask & cidr[1][i]):
+            return False
+        i += 1
+        bits_left -= 8
+
+    return True
 
 class IPRule(RuleBase):
     source: CIDR | None
@@ -144,7 +162,19 @@ class IPRule(RuleBase):
 
     @override
     def _matches(self, packet: Packet) -> bool:
-        raise NotImplemented
+        match (self.source is not None, self.dest is not None):
+            case (False, True):
+                assert self.dest is not None
+                return _match_cidr(packet.dest_ip, self.dest)
+            case (True, False):
+                assert self.source is not None
+                return _match_cidr(packet.source_ip, self.source)
+            case (True, True):
+                assert self.source is not None
+                assert self.dest is not None
+                return _match_cidr(packet.source_ip, self.source) and _match_cidr(packet.dest_ip, self.dest)
+            case _:
+                raise RuntimeError("BUG: IPRule.source and IPRule.dest were both None!")
 
 class RegexRule(RuleBase):
     pattern: re.Pattern[bytes]
