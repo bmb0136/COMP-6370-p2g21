@@ -1,5 +1,8 @@
 # Intrusion Detection System
 
+> https://github.com/bmb0136/COMP-6370-p2g21
+> Authors: Brandon Buckley,  Jarod Jernigan, Izayah Tubigon
+
 A basic IDS implemented in Python.
 
 Uses `libpcap` to sniff packets on an interface, and matches them against a list of rules.
@@ -18,7 +21,8 @@ To run the IDS, install the following dependencies:
 - `python` (Tested on 3.14)
 - `gcc`
 - `make`
-- `libpcap` 
+- `libpcap`
+    - May be called `libpcap-dev` depending on your package manager
 
 > For Nix users, a use the provided `shell.nix` to get a devshell with these packages installed
 
@@ -39,9 +43,9 @@ To configure the IDS, create a JSON file using the format described in `docs/con
     "interface": "wlo1",
     "rules": [
         {
-            "name": "from localhost",
-            "kind": "ip",
-            "source": "127.0.0.0/8"
+            "name": "Social Security Number",
+            "kind": "regex",
+            "pattern": "\\d{3}-?\\d{2}-?\\d{4}"
         }
     ],
     "alerts": [
