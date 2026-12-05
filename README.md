@@ -38,6 +38,8 @@ cd lib/
 make
 ```
 
+> Note: we wrote this small wrapper instead of using `libpcap` directly via `ctypes` because it simplified the code on the python side, and because the existing python wrappers we found had broken typing information (which caused our LSP to spit out tons of errors for all of the `libpcap` functions).
+
 ### Configuring
 
 To configure the IDS, create a JSON file using the format described in `docs/config.md`:
@@ -66,6 +68,8 @@ To run the IDS, run `main.py` *as root*, passing the config file path:
 ```sh
 sudo python3 main.py config.json
 ```
+
+If you have the sniffer library built to a different location other than `$(pwd)/lib/sniffer.so`, you can change the path it is loaded from using the `IDS_SNIFFER_LIB_PATH` environment variable.
 
 ## Results
 
