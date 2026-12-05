@@ -58,3 +58,28 @@ To run the IDS, run `main.py` *as root*, passing the config file path:
 ```sh
 sudo python3 main.py config.json
 ```
+
+## Results
+
+Implemented features:
+- [x] Simple JSON configuration
+- [x] Sniffs packets from an interface
+- [x] IP Rule (match source/destination against CIDR range)
+- [x] Regex Rule (match payload against a regex)
+- [x] And/Or Rules for conditional logic
+- [x] Added the ability to invert rules (makes all possible binary logic expressions representable)
+- [x] Added console (stdout) alerts
+- [x] Added file alerts
+- [x] Rules/Alerts can be enabled/disabled without deleting them from the config
+
+Not implemented / future work:
+- [ ] Cross-packet analysis / TCP stream tracing
+- [ ] Sniffing multiple interfaces at once (this can be emulated by run multiple instances with one on each interface)
+
+Known issues / Limitations:
+- Virtual network adapters (e.g., VPN, Docker, Tailscale, ZeroTier) may not work
+    - Bind to a physical device instead
+- Packets are assumed to have the following stack, so packets with other protocols in between will be skipped:
+    - Link Layer: Ethernet
+    - Network Layer: IPv4 or IPv6
+    - Transport Layer: TCP or UDP
